@@ -602,6 +602,11 @@ document.querySelectorAll('.hs-tab').forEach(tab =>
 
 // Back buttons
 document.getElementById('btn-back-menu').addEventListener('click', () => showScreen('menu'));
+document.getElementById('btn-reset-hs').addEventListener('click', () => {
+  if (!confirm('Sei sicuro di voler azzerare tutta la classifica?')) return;
+  ['facile', 'medio', 'difficile'].forEach(d => localStorage.removeItem('hs_' + d));
+  loadHighscores(document.querySelector('.hs-tab.active').dataset.diff);
+});
 document.getElementById('btn-back-game').addEventListener('click', () => {
   hideRoundOverlay();
   showScreen('menu');

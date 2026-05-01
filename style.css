@@ -188,6 +188,7 @@ body::before {
   touch-action: manipulation;
 }
 .ghost-btn:hover { border-color: var(--amber); color: var(--amber); }
+.danger-btn:hover { border-color: var(--red); color: var(--red); }
 
 /* ═══ SCREEN: GAME ══════════════════════════════════════════ */
 #screen-game {
