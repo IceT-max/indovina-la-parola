@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Indovina la Parola — L'Impiccato</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Pixi.js overlay effetti (pointer-events:none) -->
+  <canvas id="pixi-canvas"></canvas>
+
+  <!-- Pulsanti fissi audio -->
+  <div id="corner-btns">
+    <button id="sound-btn" title="Effetti sonori">🔊</button>
+    <button id="music-btn" title="Musica">🎵</button>
+  </div>
+
+  <!-- Loading overlay (riutilizzato per fetch API) -->
+  <div id="loading">
+    <div id="loading-skull">⚰</div>
+    <div id="loading-text">Caricamento...</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCHERMATA 1 — MENU PRINCIPALE
+  ══════════════════════════════════════════════ -->
+  <div id="screen-menu" class="screen">
+
+    <header class="game-header">
+      <svg id="header-svg" xmlns="http://www.w3.org/2000/svg"
+           viewBox="0 0 720 72" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%"   stop-color="#6B0000"/>
+            <stop offset="35%"  stop-color="#FFD700"/>
+            <stop offset="65%"  stop-color="#FFD700"/>
+            <stop offset="100%" stop-color="#6B0000"/>
+          </linearGradient>
+          <filter id="glow" x="-20%" y="-50%" width="140%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <line x1="5"   y1="36" x2="130" y2="36" stroke="#8B4513" stroke-width="2" stroke-dasharray="6,4" opacity=".8"/>
+        <line x1="590" y1="36" x2="715" y2="36" stroke="#8B4513" stroke-width="2" stroke-dasharray="6,4" opacity=".8"/>
+        <text x="142" y="52" font-size="32" text-anchor="middle">💀</text>
+        <text x="578" y="52" font-size="32" text-anchor="middle">💀</text>
+        <text x="360" y="42" text-anchor="middle"
+              font-family="Georgia,'Times New Roman',serif"
+              font-size="30" font-weight="bold"
+              fill="url(#goldGrad)" filter="url(#glow)">⚰ INDOVINA LA PAROLA ⚰</text>
+        <text x="360" y="60" text-anchor="middle"
+              font-family="Georgia,serif" font-size="11"
+              fill="#9a7a5a" letter-spacing="5">IL GIOCO DELL'IMPICCATO</text>
+      </svg>
+    </header>
+
+    <div class="menu-body">
+      <p class="menu-subtitle">Scegli la difficoltà · 5 parole per partita</p>
+
+      <div class="diff-cards">
+
+        <button class="diff-btn" data-diff="facile">
+          <span class="diff-icon">🌿</span>
+          <span class="diff-name">FACILE</span>
+          <span class="diff-info">Parole di 6 lettere</span>
+          <span class="diff-pts">max 100 pt</span>
+        </button>
+
+        <button class="diff-btn" data-diff="medio">
+          <span class="diff-icon">⚔️</span>
+          <span class="diff-name">MEDIO</span>
+          <span class="diff-info">Parole di 8 lettere</span>
+          <span class="diff-pts">max 100 pt</span>
+        </button>
+
+        <button class="diff-btn" data-diff="difficile">
+          <span class="diff-icon">💀</span>
+          <span class="diff-name">DIFFICILE</span>
+          <span class="diff-info">Parole di 10+ lettere</span>
+          <span class="diff-pts">max 100 pt</span>
+        </button>
+
+      </div>
+
+      <button id="btn-hs-menu" class="ghost-btn">🏆 Classifica</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCHERMATA 2 — GIOCO
+  ══════════════════════════════════════════════ -->
+  <div id="screen-game" class="screen">
+
+    <!-- Barra sessione -->
+    <div id="session-bar">
+      <button id="btn-back-game" class="back-btn" title="Torna al menu">←</button>
+
+      <div id="round-dots">
+        <span class="round-dot" id="rd0"></span>
+        <span class="round-dot" id="rd1"></span>
+        <span class="round-dot" id="rd2"></span>
+        <span class="round-dot" id="rd3"></span>
+        <span class="round-dot" id="rd4"></span>
+      </div>
+
+      <div id="session-score-display">⭐ <span id="score-val">0</span> pt</div>
+    </div>
+
+    <div id="round-label">Parola <span id="round-num">1</span> di 5</div>
+
+    <!-- Area principale -->
+    <main id="game-main">
+
+      <!-- Impiccato SVG -->
+      <div id="hangman-panel">
+        <svg id="hangman-svg" xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 220 295" preserveAspectRatio="xMidYMax meet">
+
+          <ellipse cx="70" cy="290" rx="65" ry="5" fill="#000" opacity=".25"/>
+
+          <!-- Forca -->
+          <line x1="10"  y1="283" x2="130" y2="283" stroke="#5C2F0A" stroke-width="9" stroke-linecap="round"/>
+          <line x1="70"  y1="283" x2="70"  y2="16"  stroke="#5C2F0A" stroke-width="8" stroke-linecap="round"/>
+          <line x1="70"  y1="16"  x2="178" y2="16"  stroke="#5C2F0A" stroke-width="7" stroke-linecap="round"/>
+          <line x1="70"  y1="52"  x2="112" y2="16"  stroke="#5C2F0A" stroke-width="5" stroke-linecap="round"/>
+          <line x1="178" y1="16"  x2="178" y2="53"  stroke="#c8a86c" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="178" cy="56" r="4" fill="none" stroke="#c8a86c" stroke-width="2.5"/>
+
+          <!-- Parti corpo -->
+          <circle id="hm-head" class="hm-part"
+                  cx="178" cy="76" r="20"
+                  fill="#FFE4B5" stroke="#d4a84b" stroke-width="2.5" opacity="0"/>
+
+          <g id="hm-face-normal" class="hm-part" opacity="0">
+            <circle cx="172" cy="73" r="2.8" fill="#444"/>
+            <circle cx="184" cy="73" r="2.8" fill="#444"/>
+            <path d="M170 81 Q178 86 186 81" fill="none" stroke="#444"
+                  stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+
+          <line id="hm-body" class="hm-part"
+                x1="178" y1="96" x2="178" y2="162"
+                stroke="#d4a84b" stroke-width="3.5" stroke-linecap="round" opacity="0"/>
+
+          <line id="hm-left-arm" class="hm-part"
+                x1="178" y1="114" x2="148" y2="148"
+                stroke="#d4a84b" stroke-width="3" stroke-linecap="round" opacity="0"/>
+
+          <line id="hm-right-arm" class="hm-part"
+                x1="178" y1="114" x2="208" y2="148"
+                stroke="#d4a84b" stroke-width="3" stroke-linecap="round" opacity="0"/>
+
+          <line id="hm-left-leg" class="hm-part"
+                x1="178" y1="162" x2="150" y2="210"
+                stroke="#d4a84b" stroke-width="3" stroke-linecap="round" opacity="0"/>
+
+          <line id="hm-right-leg" class="hm-part"
+                x1="178" y1="162" x2="206" y2="210"
+                stroke="#d4a84b" stroke-width="3" stroke-linecap="round" opacity="0"/>
+
+          <g id="hm-face" class="hm-part" opacity="0">
+            <line x1="169" y1="68" x2="175" y2="74" stroke="#c0392b" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="175" y1="68" x2="169" y2="74" stroke="#c0392b" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="181" y1="68" x2="187" y2="74" stroke="#c0392b" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="187" y1="68" x2="181" y2="74" stroke="#c0392b" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M170 83 Q178 78 186 83" fill="none" stroke="#c0392b"
+                  stroke-width="2" stroke-linecap="round"/>
+            <ellipse cx="178" cy="88" rx="5" ry="4" fill="#c0392b"/>
+          </g>
+        </svg>
+
+        <!-- Contatore errori -->
+        <div id="error-display">
+          <div id="error-dots">
+            <span class="err-dot" id="d1"></span>
+            <span class="err-dot" id="d2"></span>
+            <span class="err-dot" id="d3"></span>
+            <span class="err-dot" id="d4"></span>
+            <span class="err-dot" id="d5"></span>
+            <span class="err-dot" id="d6"></span>
+            <span class="err-dot" id="d7"></span>
+          </div>
+          <div id="error-text">0 / 7 errori</div>
+        </div>
+      </div>
+
+      <!-- Parola + lettere errate -->
+      <div id="game-panel">
+        <div id="word-container">
+          <div id="word-display"></div>
+        </div>
+        <div id="wrong-section">
+          <div id="wrong-label">Lettere errate:</div>
+          <div id="wrong-letters"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Tastiera QWERTY (generata da JS) -->
+    <div id="keyboard-wrap">
+      <div id="keyboard"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCHERMATA 3 — RISULTATI SESSIONE
+  ══════════════════════════════════════════════ -->
+  <div id="screen-results" class="screen">
+    <div class="results-inner">
+      <div id="res-icon">🏁</div>
+      <h2 id="res-title">Partita Completata!</h2>
+
+      <div id="res-score-big">
+        <span id="res-score-num">0</span>
+        <span class="res-max">/ 100</span>
+      </div>
+
+      <div id="res-breakdown"></div>
+
+      <div id="res-hs-form">
+        <p id="res-hs-msg"></p>
+        <div id="res-name-row">
+          <input id="input-nome" type="text" maxlength="20" autocomplete="off"
+                 placeholder="Il tuo nome...">
+          <button id="btn-salva-hs">💾 Salva</button>
+        </div>
+      </div>
+
+      <div class="res-actions">
+        <button id="btn-rigioca"    class="btn-primary">🎮 Gioca ancora</button>
+        <button id="btn-cambia-diff" class="ghost-btn">↩ Cambia difficoltà</button>
+        <button id="btn-vedi-hs"    class="ghost-btn">🏆 Classifica</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCHERMATA 4 — CLASSIFICA
+  ══════════════════════════════════════════════ -->
+  <div id="screen-highscores" class="screen">
+    <div class="hs-inner">
+      <h2 class="hs-title">🏆 Classifica</h2>
+
+      <div class="hs-tabs">
+        <button class="hs-tab active" data-diff="facile">🌿 Facile</button>
+        <button class="hs-tab"        data-diff="medio">⚔️ Medio</button>
+        <button class="hs-tab"        data-diff="difficile">💀 Difficile</button>
+      </div>
+
+      <table id="hs-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nome</th>
+            <th>Punti</th>
+            <th>Errori</th>
+            <th>Data</th>
+          </tr>
+        </thead>
+        <tbody id="hs-body"></tbody>
+      </table>
+
+      <button id="btn-back-menu" class="ghost-btn">← Menu principale</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       OVERLAY RISULTATO ROUND (position:fixed)
+  ══════════════════════════════════════════════ -->
+  <div id="result-overlay">
+    <div id="result-box">
+      <div id="result-icon"></div>
+      <h2 id="result-title"></h2>
+      <p id="result-word"></p>
+      <div id="result-pts-info">
+        <span id="result-pts-earned" class="pts-earned"></span>
+        <span id="result-pts-total"  class="pts-total"></span>
+      </div>
+      <button id="play-again-btn">Prossima parola →</button>
+    </div>
+  </div>
+
+  <!-- Librerie esterne -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.3.2/pixi.min.js"></script>
+  <script src="zzfx.js"></script>
+  <script src="zzfxm.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
